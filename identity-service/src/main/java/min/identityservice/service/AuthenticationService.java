@@ -12,11 +12,14 @@ import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import min.identityservice.dto.request.AuthenticationRequest;
 import min.identityservice.dto.request.IntrospectRequest;
+import min.identityservice.dto.request.LogoutRequest;
 import min.identityservice.dto.response.AuthenticationResponse;
 import min.identityservice.dto.response.IntrospectResponse;
+import min.identityservice.entity.InvalidatedToken;
 import min.identityservice.entity.User;
 import min.identityservice.exception.AppException;
 import min.identityservice.exception.ErrorCode;
+import min.identityservice.repository.InvalidatedTokenRepository;
 import min.identityservice.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -35,9 +38,9 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
-public class AuthenticaionService {
+public class AuthenticationService {
     UserRepository userRepository;
-
+    InvalidatedTokenRepository invalidatedTokenRepository;
     @NonFinal
     @Value("jwt.signerKey")
     String SIGNER_KEY;
@@ -91,7 +94,21 @@ public class AuthenticaionService {
 
         return signedJWT;
     }
+    public void logout(LogoutRequest request) throws ParseException, JOSEException {
+        try {
+            var signToken = verifyToken(request.getToken(), true);
 
+            String jit = signToken.getJWTClaimsSet().getJWTID();
+            Date expiryTime = signToken.getJWTClaimsSet().getExpirationTime();
+
+            InvalidatedToken invalidatedToken =
+                    InvalidatedToken.builder().id(jit).expiryTime(expiryTime).build();
+
+            invalidatedTokenRepository.save(invalidatedToken);
+        } catch (AppException exception){
+            log.info("Token already expired");
+        }
+    }
     private String generateToken(User user) {
         JWSHeader header = new JWSHeader(JWSAlgorithm.HS512);
 
