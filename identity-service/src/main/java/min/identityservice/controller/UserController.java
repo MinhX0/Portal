@@ -9,10 +9,7 @@ import min.identityservice.dto.request.UserCreationRequest;
 import min.identityservice.dto.request.UserUpdateRequest;
 import min.identityservice.dto.response.UserResponse;
 import min.identityservice.service.UserService;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController("/users")
 @RequiredArgsConstructor
@@ -32,6 +29,22 @@ public class UserController {
     public ApiResponse<UserResponse> updateUser(@RequestBody UserUpdateRequest request){
         var userResponse=userService.updateUser(request);
         return ApiResponse.<UserResponse>builder().code(1000)
+                .result(userResponse)
+                .build();
+    }
+
+    @GetMapping("/my-info")
+    public ApiResponse<UserResponse> getCurrentUser(){
+        var userResponse= userService.getCurrentUserInfo();
+        return ApiResponse.<UserResponse>builder()
+                .result(userResponse)
+                .build();
+    }
+
+    @GetMapping("/user")
+    public ApiResponse<UserResponse> getUser(@RequestParam String username){
+        var userResponse= userService.getUserInfoByUsername(username);
+        return ApiResponse.<UserResponse>builder()
                 .result(userResponse)
                 .build();
     }

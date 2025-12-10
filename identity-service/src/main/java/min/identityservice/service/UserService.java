@@ -51,5 +51,14 @@ public class UserService {
         user= userRepository.save(user);
         return userMapper.toUserResponse(user);
     }
+    public UserResponse getCurrentUserInfo() {
+        var username=SecurityContextHolder.getContext().getAuthentication().getName();
+        User user=userRepository.findUserByUsername(username);
+        return userMapper.toUserResponse(user);
+    }
 
+    public UserResponse getUserInfoByUsername(String username) {
+        User user=userRepository.findUserByUsername(username);
+        return userMapper.toUserResponse(user);
+    }
 }
